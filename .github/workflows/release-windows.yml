@@ -81,10 +81,13 @@ jobs:
 
       - name: Build Portable EXE, Setup EXE & Signed MSIX + Smoke Test
         shell: pwsh
+        # Uses an ephemeral CI self-signed MSIX certificate by default. When a real
+        # Authenticode certificate is provisioned in GitHub Repository Secrets, add:
+        #   WINDOWS_CERT_PFX_BASE64: ${{ secrets.WINDOWS_CERT_PFX_BASE64 }}
+        #   WINDOWS_CERT_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
+        # (Uncomment inside `env:` below; omitted while unset so IDE workflow checks stay clean.)
         env:
           RELEASE_VERSION: ${{ steps.meta.outputs.version }}
-          WINDOWS_CERT_PFX_BASE64: ${{ secrets.WINDOWS_CERT_PFX_BASE64 }}
-          WINDOWS_CERT_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
         run: |
           uv run python -m installers.windows.build_windows `
             --version "$($env:RELEASE_VERSION)" `
