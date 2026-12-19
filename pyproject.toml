@@ -14,9 +14,9 @@ password-generator-gui = "password_generator.__main__:main"
 
 [dependency-groups]
 dev = [
-    "pyrefly>=1.5.1",
+    "pyrefly>=1.5.3",
     "pytest>=9.2.0",
-    "ruff>=0.17.6",
+    "ruff>=0.17.8",
 ]
 packaging = [
     "pyinstaller>=6.22.0",

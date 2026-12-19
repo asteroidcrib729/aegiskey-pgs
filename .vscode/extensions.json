@@ -4,6 +4,11 @@
     "ms-python.debugpy",
     "ms-python.vscode-python-envs",
     "charliermarsh.ruff",
-    "meta.pyrefly"
+    "meta.pyrefly",
+    "editorconfig.editorconfig",
+    "redhat.vscode-yaml",
+    "davidanson.vscode-markdownlint",
+    "github.vscode-github-actions",
+    "tamasfe.even-better-toml"
   ]
 }

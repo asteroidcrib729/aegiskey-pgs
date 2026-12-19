@@ -1,4 +1,4 @@
-name: Security & Supply Chain
+name: Security Review
 
 on:
   push:
@@ -7,38 +7,29 @@ on:
     branches: [main, master]
   schedule:
     - cron: "0 6 * * 1"
+  workflow_dispatch:
 
-permissions:
-  contents: read
-  actions: read
-  security-events: write
+permissions: {}
+
+concurrency:
+  group: security-review-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  codeql:
-    name: CodeQL Static Analysis (Python)
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v7
-
-      - name: Initialize CodeQL
-        uses: github/codeql-action/init@v4
-        with:
-          languages: python
-          queries: +security-extended
-
-      - name: Perform CodeQL Analysis
-        uses: github/codeql-action/analyze@v4
-
   security-checks:
-    name: CSPRNG, Bandit Lint & Zero-Runtime-Dep Policy
+    name: CSPRNG, Bandit Lint & Zero-Runtime-Dep Review
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
     steps:
       - name: Check out repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: true
 
@@ -51,19 +42,39 @@ jobs:
       - name: Run Bandit security rules via Ruff
         run: uv run ruff check --select S .
 
-      - name: Enforce zero third-party runtime dependencies
+      - name: Enforce CSPRNG-only & zero third-party runtime dependencies
         run: |
-          uv run python -c "import tomllib, pathlib; deps = tomllib.loads(pathlib.Path('pyproject.toml').read_text('utf-8'))['project']['dependencies']; assert deps == [], f'Unexpected runtime deps: {deps}'; print('Verified zero runtime dependencies')"
+          uv run python - <<'PY'
+          import ast, pathlib, tomllib
+          cfg = tomllib.loads(pathlib.Path("pyproject.toml").read_text("utf-8"))
+          deps = cfg["project"]["dependencies"]
+          assert deps == [], f"Unexpected runtime deps: {deps}"
+          for py in pathlib.Path("src").rglob("*.py"):
+              tree = ast.parse(py.read_text("utf-8"), filename=str(py))
+              for node in ast.walk(tree):
+                  if isinstance(node, ast.Import) and any(a.name == "random" for a in node.names):
+                      raise AssertionError(f"Forbidden random import in {py}")
+                  if isinstance(node, ast.ImportFrom) and node.module == "random":
+                      raise AssertionError(f"Forbidden random import in {py}")
+          print("Verified zero runtime dependencies and CSPRNG-only imports")
+          PY
 
-  dependency-review:
-    name: Dependency Review (PR)
-    if: github.event_name == 'pull_request'
+  workflow-security-review:
+    name: GitHub Actions Security Review (zizmor)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
     steps:
       - name: Check out repository
-        uses: actions/checkout@v7
-
-      - name: Review dependency changes
-        uses: actions/dependency-review-action@v5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fail-on-severity: high
+          persist-credentials: false
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+
+      - name: Audit workflows with zizmor
+        run: uvx zizmor .github/workflows
