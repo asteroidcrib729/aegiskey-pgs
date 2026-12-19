@@ -1,0 +1,71 @@
+name: Dependency Security
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: dependency-security-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  dependency-review:
+    name: Dependency Review (PR)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Review dependency changes
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high
+
+  pip-audit:
+    name: Vulnerability Audit (pip-audit & Lockfile)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+
+      - name: Verify lockfile & export resolved dependencies
+        run: |
+          uv python install
+          uv lock --check
+          uv export --locked --all-groups --no-hashes --no-emit-project -o requirements-audit.txt
+
+      - name: Audit dependencies against PyPA/OSV advisories
+        run: uvx pip-audit -r requirements-audit.txt --strict --progress-spinner off
+
+      - name: Enforce zero third-party runtime dependencies
+        run: |
+          uv run --no-sync python - <<'PY'
+          import pathlib, tomllib
+          cfg = tomllib.loads(pathlib.Path("pyproject.toml").read_text("utf-8"))
+          deps = cfg["project"]["dependencies"]
+          assert deps == [], f"Unexpected runtime deps: {deps}"
+          print("Verified zero runtime dependencies")
+          PY

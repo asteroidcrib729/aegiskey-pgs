@@ -1,0 +1,17 @@
+{
+  "config": {
+    "default": true,
+    "MD013": false,
+    "MD024": {
+      "siblings_only": true
+    }
+  },
+  "ignores": [
+    ".venv/**",
+    ".pytest_cache/**",
+    ".pytest_tmp/**",
+    ".ruff_cache/**",
+    "build/**",
+    "dist/**"
+  ]
+}

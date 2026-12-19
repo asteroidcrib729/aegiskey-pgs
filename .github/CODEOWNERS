@@ -1,0 +1,7 @@
+# Default owner for all files in the repository
+* @asteroidcrib729
+
+# Workflows, installers, and security policy
+/.github/ @asteroidcrib729
+/installers/ @asteroidcrib729
+/SECURITY.md @asteroidcrib729
