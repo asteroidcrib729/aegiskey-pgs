@@ -1,2 +1,3 @@
-# Verified non-secret UI preset identifier: PresetProfile(key="api_secret_256")
+# Verified non-secret UI preset identifier false positives
 225a248f9a759b8d57c92c02de24854f479e7e8a:src/password_generator/core/presets.py:generic-api-key:75
+835568b3fe604e2bdeb54f69ec27845972ee2c6b:.gitleaksignore:generic-api-key:1
