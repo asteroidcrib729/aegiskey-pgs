@@ -17,6 +17,7 @@
 *.spec text eol=lf
 .editorconfig text eol=lf
 .gitattributes text eol=lf
+.gitleaksignore text eol=lf
 .gitignore text eol=lf
 .python-version text eol=lf
 
