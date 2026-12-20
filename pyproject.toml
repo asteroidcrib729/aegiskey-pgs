@@ -1,6 +1,6 @@
 [project]
 name = "password-generator-app"
-version = "2.0.0"
+version = "2.0.1"
 description = "High-DPI Tkinter cryptographic password, passphrase, API token, and PIN generator with real-time entropy analysis and clipboard hygiene."
 readme = "README.md"
 requires-python = ">=3.14.7,<3.15"
